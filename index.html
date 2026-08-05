@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIST Tarama Panosu</title>
+<style>
+:root{
+  --paper:#E9EBE4; --panel:#F6F7F2; --ink:#171B1E; --rule:#C6CBBE;
+  --muted:#6C7466; --hi:#DDE0D5;
+  --artı:#0F7B6C; --eksi:#A8323F; --uyari:#9B6400;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:13px}
+a{color:var(--ink)}
+
+header{border-bottom:1px solid var(--rule);background:var(--panel);padding:12px 16px;
+       display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:3}
+h1{margin:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.zaman{color:var(--muted);font-size:11px}
+.istat{margin-left:auto;display:flex;gap:14px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.istat b{color:var(--ink)}
+
+.serit{display:flex;overflow-x:auto;border-bottom:1px solid var(--rule);background:var(--paper)}
+.makro{flex:1 0 auto;min-width:150px;padding:8px 14px;border-right:1px solid var(--rule)}
+.makro .ad{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.makro .deger{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.makro .fark{font-size:11px}
+
+main{max-width:1180px;margin:0 auto;padding:16px}
+h2{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+   margin:24px 0 10px;border-bottom:1px solid var(--rule);padding-bottom:5px}
+h2:first-of-type{margin-top:8px}
+
+.kart{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--rule);
+      border-radius:2px;padding:12px 14px;margin-bottom:10px}
+.kart.y3{border-left-color:var(--eksi)}
+.kart.y2{border-left-color:var(--uyari)}
+.kart.y1{border-left-color:var(--muted)}
+.kart-ust{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sembol{font-size:15px;font-weight:700;letter-spacing:.04em}
+.puan{font-size:10px;border:1px solid var(--rule);padding:1px 5px;border-radius:2px;color:var(--muted)}
+.tarih{font-size:10px;color:var(--muted);margin-left:auto}
+.baslik{font-family:var(--sans);font-size:14px;font-weight:600;margin:6px 0 4px;line-height:1.4}
+.ozet{font-family:var(--sans);font-size:14px;line-height:1.6;margin:6px 0}
+.alanlar{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;font-size:11px}
+.alanlar span b{color:var(--muted);font-weight:400}
+.dayanak{font-size:11px;color:var(--muted);border-left:2px solid var(--rule);
+         padding:3px 0 3px 9px;margin:8px 0;font-style:italic}
+.belirsizlik{font-size:11px;color:var(--uyari);margin-top:6px}
+.rozetler{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.rozet{font-size:9px;padding:1px 5px;border:1px solid var(--rule);border-radius:2px;color:var(--muted)}
+.rozet.kotu{border-color:var(--eksi);color:var(--eksi)}
+.rozet.iyi{border-color:var(--artı);color:var(--artı)}
+.gerekce{font-size:10px;color:var(--muted)}
+.artı{color:var(--artı)} .eksi{color:var(--eksi)}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+   border-bottom:1px solid var(--rule);padding:6px 8px;font-weight:400}
+td{padding:6px 8px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--hi)}
+
+.uyari-kutu{background:var(--panel);border:1px solid var(--rule);border-radius:2px;
+            padding:10px 14px;margin:26px 0 10px;font-size:11px;color:var(--muted);line-height:1.7}
+.bos{color:var(--muted);padding:16px 0;font-size:12px}
+@media(max-width:640px){.istat{width:100%;margin-left:0}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BIST Tarama Panosu</h1>
+  <span class="zaman" id="zaman">yükleniyor…</span>
+  <div class="istat" id="istat"></div>
+</header>
+
+<div class="serit" id="makroSerit"></div>
+
+<main>
+  <h2 id="baslikOlaylar">Bildirimler</h2>
+  <div id="kartlar"><div class="bos">yükleniyor…</div></div>
+
+  <h2>Bildirimsiz fiyat hareketleri</h2>
+  <div id="hareketler"></div>
+
+  <div class="uyari-kutu" id="uyari"></div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const kacis = s => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const sayi = n => n == null ? "—" : Number(n).toLocaleString("tr-TR",{maximumFractionDigits:2});
+const isaretli = n => n == null ? "—" : (n > 0 ? "+" : "") + sayi(n);
+const sinif = n => n == null ? "" : (n > 0 ? "artı" : n < 0 ? "eksi" : "");
+
+fetch("data/ozet.json?t=" + Date.now())
+  .then(r => { if(!r.ok) throw new Error("ozet.json bulunamadı (HTTP "+r.status+")"); return r.json(); })
+  .then(ciz)
+  .catch(e => {
+    $("#kartlar").innerHTML = '<div class="bos">Veri okunamadı: ' + kacis(e.message)
+      + '<br>İlk tarama henüz çalışmamış olabilir.</div>';
+    $("#zaman").textContent = "";
+  });
+
+function ciz(d){
+  const t = new Date(d.guncellendi);
+  $("#zaman").textContent = t.toLocaleString("tr-TR") + (d.dilim >= 0 ? " · dilim " + d.dilim : "");
+  const i = d.istatistik || {};
+  $("#istat").innerHTML =
+      '<span>taranan <b>'+sayi(i.taranan_sembol)+'</b></span>'
+    + '<span>yeni bildirim <b>'+sayi(i.yeni_bildirim)+'</b></span>'
+    + '<span>eşiği geçen <b>'+sayi(i.esigi_gecen)+'</b></span>'
+    + '<span>özetlenen <b>'+sayi(i.llm_ozetlenen)+'</b></span>'
+    + '<span>llm kota <b>'+sayi(i.llm_kota_kalan)+'</b></span>';
+
+  // makro şerit
+  const m = d.makro || {};
+  const makroHtml = Object.entries(m).filter(([,v]) => v && v.deger != null).map(([ad,v]) =>
+      '<div class="makro"><div class="ad">'+kacis(ad)+'</div>'
+    + '<div class="deger">'+sayi(v.deger)+'</div>'
+    + '<div class="fark '+sinif(v.degisim)+'">'+isaretli(v.degisim)+'</div></div>').join("");
+  $("#makroSerit").innerHTML = makroHtml
+    || '<div class="makro"><div class="ad">makro</div><div class="fark">veri yok</div></div>';
+
+  // kartlar
+  const kartlar = d.kartlar || [];
+  $("#baslikOlaylar").textContent = "Bildirimler (" + kartlar.length + ")";
+  $("#kartlar").innerHTML = kartlar.length ? kartlar.map(kart).join("")
+    : '<div class="bos">Bu koşuda eşiği geçen yeni bildirim yok.</div>';
+
+  // hareketler
+  const h = d.hareketler || [];
+  $("#hareketler").innerHTML = h.length
+    ? '<table><thead><tr><th>Sembol</th><th>Kapanış</th><th>Değişim</th><th>Hacim (ort. kat)</th></tr></thead><tbody>'
+      + h.map(x => '<tr><td><b>'+kacis(x.sembol)+'</b></td><td>'+sayi(x.kapanis)+'</td>'
+        + '<td class="'+sinif(x.degisim_yuzde)+'">'+isaretli(x.degisim_yuzde)+'%</td>'
+        + '<td>'+sayi(x.hacim_kat)+'x</td></tr>').join("")
+      + '</tbody></table>'
+    : '<div class="bos">Eşiği aşan hareket yok.</div>';
+
+  $("#uyari").textContent = d.uyari || "";
+}
+
+function kart(k){
+  const a = k.analiz || {};
+  const f = k.fiyat || {};
+  const seviye = k.puan >= 7 ? "y3" : k.puan >= 4 ? "y2" : "y1";
+  const alanlar = [];
+  if(a.somut_tutar) alanlar.push('<span><b>tutar</b> '+kacis(a.somut_tutar)+'</span>');
+  if(a.taraf)       alanlar.push('<span><b>taraf</b> '+kacis(a.taraf)+'</span>');
+  if(a.kategori)    alanlar.push('<span><b>kategori</b> '+kacis(a.kategori)+'</span>');
+  if(f.degisim_yuzde != null)
+    alanlar.push('<span><b>fiyat</b> <span class="'+sinif(f.degisim_yuzde)+'">'
+      + isaretli(f.degisim_yuzde)+'%</span></span>');
+  if(f.hacim_kat != null) alanlar.push('<span><b>hacim</b> '+sayi(f.hacim_kat)+'x</span>');
+
+  return '<div class="kart '+seviye+'">'
+    + '<div class="kart-ust"><span class="sembol">'+kacis(k.sembol)+'</span>'
+    + '<span class="puan">önem '+k.puan+'</span>'
+    + '<span class="tarih">'+kacis(k.tarih)+'</span></div>'
+    + '<div class="baslik"><a href="'+kacis(k.url)+'" target="_blank" rel="noopener">'
+    + kacis(k.baslik)+' ↗</a></div>'
+    + (a.ozet ? '<div class="ozet">'+kacis(a.ozet)+'</div>' : '')
+    + (alanlar.length ? '<div class="alanlar">'+alanlar.join("")+'</div>' : '')
+    + (a.dayanak ? '<div class="dayanak">"'+kacis(a.dayanak)+'"</div>' : '')
+    + (a.belirsizlik ? '<div class="belirsizlik">açık soru: '+kacis(a.belirsizlik)+'</div>' : '')
+    + '<div class="rozetler">'
+    + (a.kaynak_model ? '<span class="rozet">'+kacis(a.kaynak_model)+'</span>' : '')
+    + (a.dayanak ? (a.dogrulanabilir
+        ? '<span class="rozet iyi">alıntı doğrulandı</span>'
+        : '<span class="rozet kotu">alıntı metinde bulunamadı</span>') : '')
+    + '<span class="gerekce">'+kacis((k.gerekce||[]).join(" · "))+'</span>'
+    + '</div></div>';
+}
+</script>
+</body>
+</html>

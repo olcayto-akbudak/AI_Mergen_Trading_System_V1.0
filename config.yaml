@@ -1,0 +1,100 @@
+# ---------------------------------------------------------------------------
+# Katmanlı kapsam. "Hepsi" burada veri katmanında karşılanır; LLM katmanı
+# yalnızca filtreyi geçen olaylara çalışır.
+# ---------------------------------------------------------------------------
+
+katmanlar:
+  # A: her koşuda taranır. Yakından izlediklerin.
+  izleme:
+    - THYAO
+    - ASELS
+    - TUPRS
+    - EREGL
+    - BIMAS
+    - SISE
+    - KCHOL
+    - SAHOL
+    - FROTO
+    - TCELL
+    - AKBNK
+    - GARAN
+    - ISCTR
+    - YKBNK
+    - PGSUS
+    - TOASO
+    - ARCLK
+    - KOZAL
+    - PETKM
+    - SASA
+
+  # B: tüm BIST. Her koşuda yalnızca bir dilim taranır (döngüsel).
+  # dilim_sayisi=8 ve günde 4 koşu => tüm liste ~2 günde bir tam dönülür.
+  tum_bist:
+    etkin: true
+    dilim_sayisi: 8
+
+# ---------------------------------------------------------------------------
+# Deterministik önem filtresi. LLM'e gitmeden önce burada elenir.
+# Puan = başlık anahtar kelime puanı + fiyat hareketi puanı.
+# ---------------------------------------------------------------------------
+onem:
+  esik: 3            # bu puanın altındaki bildirim LLM'e gitmez
+  gunluk_llm_tavan: 40   # bir günde en fazla kaç bildirim özetlensin
+
+  anahtar_kelimeler:
+    # yüksek
+    "sermaye artırım": 5
+    "birleşme": 5
+    "devralma": 5
+    "pay devri": 5
+    "hisse geri alım": 4
+    "payların geri alınması": 4
+    "kar payı": 4
+    "temettü": 4
+    "finansal rapor": 4
+    "bağımsız denetim": 3
+    "ihale": 4
+    "sözleşme": 3
+    "yatırım teşvik": 3
+    "kapasite artırım": 3
+    "haber ve söylentilere ilişkin": 4
+    "özel durum açıklaması": 3
+    # orta
+    "genel kurul": 2
+    "yönetim kurulu": 2
+    "kredi derecelendirme": 2
+    "esas sözleşme": 2
+    # düşük / gürültü
+    "pay alım satım bildirimi": 1
+    "yatırımcı sunumu": 1
+    "faaliyet raporu": 1
+
+fiyat:
+  # Günlük mutlak getiri bu eşiği aşarsa +puan (bildirim olmasa da kayda geçer)
+  hareket_esigi_yuzde: 4.0
+  hareket_puani: 3
+  hacim_kat_esigi: 2.5      # 20 günlük ortalama hacmin kaç katı
+  hacim_puani: 2
+
+# ---------------------------------------------------------------------------
+llm:
+  # OpenAI uyumlu uç nokta. Anahtar GitHub Secrets'tan gelir (LLM_API_KEY).
+  taban_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+  model: "gemini-2.5-flash"
+  sicaklik: 0.2
+  maks_jeton: 700
+  # Yedek kaynak: birincisi başarısız olursa
+  yedek_taban_url: "https://openrouter.ai/api/v1"
+  yedek_model: "nvidia/nemotron-3-ultra-550b-a55b:free"
+
+makro:
+  # TCMB EVDS serileri. Anahtar Secrets'tan (EVDS_API_KEY).
+  seriler:
+    "USD/TRY": "TP.DK.USD.A.YTL"
+    "EUR/TRY": "TP.DK.EUR.A.YTL"
+    "TÜFE YoY %": "TP.FG.J0"
+    "Ağırlıklı Fonlama Maliyeti": "TP.APIFON4"
+
+cikti:
+  dizin: "docs/data"
+  saklanan_gun: 30

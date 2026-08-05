@@ -1,0 +1,74 @@
+name: BIST taraması
+
+on:
+  schedule:
+    # UTC. TR saatiyle 09:15, 13:15, 18:15, 21:15
+    - cron: "15 6,10,15,18 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      dilim:
+        description: "Taranacak dilim (boş bırakılırsa sıradaki)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tarama
+  cancel-in-progress: false
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+
+      - name: Taramayı çalıştır
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_YEDEK_API_KEY: ${{ secrets.LLM_YEDEK_API_KEY }}
+          EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
+        run: |
+          if [ -n "${{ github.event.inputs.dilim }}" ]; then
+            python -m pipeline.main --dilim ${{ github.event.inputs.dilim }}
+          else
+            python -m pipeline.main
+          fi
+
+      - name: Sonuçları işle
+        run: |
+          git config user.name  "tarama-botu"
+          git config user.email "actions@github.com"
+          git add docs/data pipeline/durum.json
+          if git diff --staged --quiet; then
+            echo "değişiklik yok, commit atlanıyor"
+          else
+            git commit -m "tarama: $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git pull --rebase --autostash origin ${{ github.ref_name }} || true
+            git push
+          fi
+
+      - name: Koşu özetini raporla
+        if: always()
+        run: |
+          echo "### Tarama sonucu" >> $GITHUB_STEP_SUMMARY
+          python - <<'PY' >> $GITHUB_STEP_SUMMARY
+          import json, pathlib
+          p = pathlib.Path("docs/data/ozet.json")
+          if p.exists():
+              d = json.loads(p.read_text(encoding="utf-8"))
+              for k, v in d["istatistik"].items():
+                  print(f"- **{k}**: {v}")
+          else:
+              print("- çıktı üretilmedi")
+          PY
