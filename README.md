@@ -2,7 +2,7 @@
 
 Sunucusuz, tamamen ücretsiz piyasa araştırma boru hattı. GitHub Actions veriyi
 toplar ve JSON üretir, GitHub Pages statik panoyu servis eder. Ne VPS gerekir,
-ne Kilis'teki makinenin açık olması, ne de tarayıcıda API anahtarı tutmak.
+ne kişisel bir bilgisayarın açık olması, ne de tarayıcıda API anahtarı tutmak.
 
 ```
 GitHub Actions (cron)          GitHub Pages
@@ -11,7 +11,15 @@ GitHub Actions (cron)          GitHub Pages
   LLM özet (yalnız eşiği geçenler)
 ```
 
-## Kurulum
+## Depodaki mevcut durum
+
+Bu README hedeflenen mimariyi anlatır. **Depo bu hâliyle aşağıdaki kurulum adımlarıyla çalışmaz:**
+
+- `main.py`, `degerlendir` ve `topla` modüllerini `pipeline` paketi içinde arar. Depoda `pipeline/` klasörü yoktur; Python dosyaları kök klasördedir.
+- `requirements.txt` ve `docs/` klasörü yoktur. `index.html` kök klasördedir.
+- `tarama.yml` kök klasördedir. GitHub Actions yalnızca `.github/workflows/` altındaki iş akışlarını çalıştırdığı için tarama otomatik başlamaz.
+
+## Kurulum (hedeflenen yapı)
 
 1. Depoyu oluştur (**private** öner) ve dosyaları koy.
 2. Settings → Secrets and variables → Actions → New repository secret:
@@ -79,3 +87,4 @@ prompt'ta değil.
 Özetler bir dil modeli tarafından üretilir ve hatalı olabilir. Bu sistem
 **dikkat yönlendiricidir, sinyal üreteci değildir** — "şuraya bak" der,
 "şunu al" demez. Yatırım tavsiyesi değildir.
+Geçmiş veriler veya sistemin çıktıları gelecekteki getiriyi garanti etmez.
